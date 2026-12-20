@@ -66,9 +66,36 @@ document.querySelector('#menu-grid').addEventListener('click', event => {
   button.classList.add('added');
 });
 
-document.querySelector('.contact-form').addEventListener('submit', event => {
+document.querySelector('.contact-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const name = document.querySelector('#name').value.trim();
-  document.querySelector('.form-message').textContent = `Thanks, ${name}! Your note is ready for the Coffee World team.`;
-  event.currentTarget.reset();
+  const form = event.currentTarget;
+  const message = form.querySelector('.form-message');
+  const submitButton = form.querySelector('button[type="submit"]');
+  const name = form.elements.name.value.trim();
+  const originalButton = submitButton.innerHTML;
+
+  if (form.elements.botcheck.checked) return;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Sending…';
+  message.textContent = '';
+  message.style.color = '';
+
+  try {
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      body: new FormData(form)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'The message could not be sent. Please try again.');
+    }
+    message.textContent = `Thanks, ${name}! Your note has been sent.`;
+    form.reset();
+  } catch (error) {
+    message.textContent = error.message || 'Something went wrong. Please try again.';
+    message.style.color = '#a33d2c';
+  } finally {
+    submitButton.disabled = false;
+    submitButton.innerHTML = originalButton;
+  }
 });
